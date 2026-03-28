@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flip Master // Charlottetown</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --panel: #0f0f1a;
+    --border: #1e1e3a;
+    --neon-green: #39ff14;
+    --neon-pink: #ff2d78;
+    --neon-cyan: #00f5ff;
+    --neon-yellow: #ffe600;
+    --neon-purple: #bf00ff;
+    --text: #c8c8e0;
+    --dim: #555577;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-body: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan), var(--neon-pink));
+    opacity: 0.6;
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    letter-spacing: 2px;
+    color: var(--neon-green);
+    text-shadow: 0 0 20px rgba(57,255,20,0.5);
+    line-height: 1;
+  }
+
+  .logo span {
+    color: var(--neon-pink);
+    text-shadow: 0 0 20px rgba(255,45,120,0.5);
+  }
+
+  .sub {
+    font-size: 0.65rem;
+    color: var(--dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .status-dot {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.6rem;
+    color: var(--neon-green);
+    letter-spacing: 2px;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 8px var(--neon-green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+
+  /* Mode selector */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .mode-tab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--dim);
+    padding: 10px 8px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .mode-tab:hover {
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+  }
+
+  .mode-tab.active {
+    border-color: var(--neon-green);
+    color: var(--neon-green);
+    background: rgba(57,255,20,0.05);
+    box-shadow: 0 0 12px rgba(57,255,20,0.1), inset 0 0 12px rgba(57,255,20,0.05);
+  }
+
+  .mode-tab .mode-num {
+    display: block;
+    font-size: 1.4rem;
+    font-family: var(--font-display);
+    margin-bottom: 2px;
+    line-height: 1;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1px dashed var(--border);
+    background: var(--panel);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--neon-cyan);
+    background: rgba(0,245,255,0.03);
+  }
+
+  .upload-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 2.5rem;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .upload-label {
+    font-size: 0.7rem;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .upload-sub {
+    font-size: 0.6rem;
+    color: var(--dim);
+    margin-top: 4px;
+    opacity: 0.6;
+  }
+
+  #preview-img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    display: none;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    background: var(--panel);
+  }
+
+  /* Text input */
+  .text-input-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .text-input-wrap label {
+    display: block;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  textarea, input[type=number], input[type=text] {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus, input:focus {
+    border-color: var(--neon-cyan);
+  }
+
+  .cost-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  /* Scan button */
+  .scan-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--neon-green);
+    color: var(--neon-green);
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    letter-spacing: 4px;
+    padding: 14px;
+    cursor: pointer;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .scan-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--neon-green);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+    opacity: 0.08;
+  }
+
+  .scan-btn:hover::before { transform: translateX(0); }
+  .scan-btn:hover {
+    box-shadow: 0 0 20px rgba(57,255,20,0.3);
+    text-shadow: 0 0 10px rgba(57,255,20,0.8);
+  }
+
+  .scan-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Output panel */
+  .output-panel {
+    margin-top: 24px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    display: none;
+  }
+
+  .output-panel.visible { display: block; }
+
+  .output-header {
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+
+  .output-header .tag {
+    color: var(--neon-green);
+    font-family: var(--font-mono);
+  }
+
+  .output-body {
+    padding: 20px 16px;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    min-height: 80px;
+  }
+
+  /* Verdict badge */
+  .verdict-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+  }
+
+  .verdict-yes {
+    background: rgba(57,255,20,0.1);
+    border: 1px solid var(--neon-green);
+    color: var(--neon-green);
+    text-shadow: 0 0 8px rgba(57,255,20,0.6);
+  }
+
+  .verdict-no {
+    background: rgba(255,45,120,0.1);
+    border: 1px solid var(--neon-pink);
+    color: var(--neon-pink);
+    text-shadow: 0 0 8px rgba(255,45,120,0.6);
+  }
+
+  .verdict-maybe {
+    background: rgba(255,230,0,0.08);
+    border: 1px solid var(--neon-yellow);
+    color: var(--neon-yellow);
+  }
+
+  .neon-nightmare-flag {
+    background: rgba(191,0,255,0.1);
+    border: 1px solid var(--neon-purple);
+    color: var(--neon-purple);
+    padding: 8px 14px;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    margin-top: 12px;
+    text-shadow: 0 0 8px rgba(191,0,255,0.5);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Loading animation */
+  .loader {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 16px;
+    font-size: 0.7rem;
+    color: var(--neon-cyan);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .loader.visible { display: flex; }
+
+  .loader-bars {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 16px;
+  }
+
+  .loader-bar {
+    width: 3px;
+    background: var(--neon-cyan);
+    animation: bar 0.8s ease-in-out infinite;
+  }
+
+  .loader-bar:nth-child(1) { animation-delay: 0s; }
+  .loader-bar:nth-child(2) { animation-delay: 0.1s; }
+  .loader-bar:nth-child(3) { animation-delay: 0.2s; }
+  .loader-bar:nth-child(4) { animation-delay: 0.3s; }
+  .loader-bar:nth-child(5) { animation-delay: 0.4s; }
+
+  @keyframes bar {
+    0%, 100% { height: 4px; opacity: 0.3; }
+    50% { height: 16px; opacity: 1; }
+  }
+
+  /* Listing action */
+  .listing-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--neon-pink);
+    color: var(--neon-pink);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    padding: 12px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: all 0.2s;
+    display: none;
+  }
+
+  .listing-btn:hover {
+    background: rgba(255,45,120,0.08);
+    box-shadow: 0 0 16px rgba(255,45,120,0.2);
+  }
+
+  .listing-btn.visible { display: block; }
+
+  /* Formatted output blocks */
+  .output-body h3 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    color: var(--neon-cyan);
+    margin: 16px 0 6px;
+  }
+
+  .output-body strong {
+    color: var(--neon-yellow);
+  }
+
+  .output-body em {
+    color: var(--neon-pink);
+    font-style: normal;
+  }
+
+  .corner-tag {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    font-size: 0.55rem;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .error-msg {
+    color: var(--neon-pink);
+    font-size: 0.72rem;
+    padding: 12px 16px;
+    border: 1px solid rgba(255,45,120,0.3);
+    background: rgba(255,45,120,0.05);
+    margin-top: 12px;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">FLIP<span>MASTER</span></div>
+    <div class="sub">Charlottetown Resale Scout // Downtown Operations</div>
+  </div>
+  <div class="status-dot">
+    <span class="dot"></span> ONLINE
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Mode Tabs -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="setMode(1)" id="tab-1">
+      <span class="mode-num">01</span>
+      Aisle Scan
+    </button>
+    <button class="mode-tab" onclick="setMode(2)" id="tab-2">
+      <span class="mode-num">02</span>
+      Deep Dive
+    </button>
+    <button class="mode-tab" onclick="setMode(3)" id="tab-3">
+      <span class="mode-num">03</span>
+      List It
+    </button>
+  </div>
+
+  <!-- MODE 1: Aisle Scan -->
+  <div id="mode-1">
+    <div class="upload-zone" id="upload-zone-1">
+      <input type="file" accept="image/*" id="file-1" onchange="handleImage(this, 'preview-1')">
+      <span class="upload-icon">📸</span>
+      <div class="upload-label">Drop aisle photo here</div>
+      <div class="upload-sub">Wide angle — more items = better scan</div>
+    </div>
+    <img id="preview-1" src="" alt="preview" style="width:100%;max-height:280px;object-fit:contain;display:none;border:1px solid var(--border);margin-bottom:16px;background:var(--panel);">
+    <button class="scan-btn" onclick="runMode1()" id="btn-1">⚡ SCAN THE AISLE</button>
+  </div>
+
+  <!-- MODE 2: Deep Dive -->
+  <div id="mode-2" style="display:none;">
+    <div class="upload-zone" id="upload-zone-2">
+      <input type="file" accept="image/*" id="file-2" onchange="handleImage(this, 'preview-2')">
+      <span class="upload-icon">🔍</span>
+      <div class="upload-label">Photo of item (or describe below)</div>
+      <div class="upload-sub">Optional if you fill in the item name</div>
+    </div>
+    <img id="preview-2" src="" alt="preview" style="width:100%;max-height:280px;object-fit:contain;display:none;border:1px solid var(--border);margin-bottom:16px;background:var(--panel);">
+    <div class="text-input-wrap">
+      <label>Item name / description (optional if photo provided)</label>
+      <input type="text" id="item-name" placeholder="e.g. Pyrex Spring Blossom casserole dish">
+    </div>
+    <div class="cost-row">
+      <div class="text-input-wrap" style="margin-bottom:0">
+        <label>Thrift store price ($)</label>
+        <input type="number" id="sourcing-cost" placeholder="e.g. 4.99" min="0" step="0.01">
+      </div>
+      <div class="text-input-wrap" style="margin-bottom:0">
+        <label>Item size</label>
+        <select id="item-size" style="width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);font-family:var(--font-mono);font-size:0.8rem;padding:12px;outline:none;">
+          <option value="small">Small (backpack)</option>
+          <option value="medium">Medium (hand-carry)</option>
+          <option value="large">Large (bulky)</option>
+        </select>
+      </div>
+    </div>
+    <br>
+    <button class="scan-btn" onclick="runMode2()" id="btn-2">⚡ RUN THE MATH</button>
+  </div>
+
+  <!-- MODE 3: List It -->
+  <div id="mode-3" style="display:none;">
+    <div class="upload-zone" id="upload-zone-3">
+      <input type="file" accept="image/*" id="file-3" onchange="handleImage(this, 'preview-3')">
+      <span class="upload-icon">🏷️</span>
+      <div class="upload-label">Photo of purchased item</div>
+      <div class="upload-sub">Clear shot for best listing</div>
+    </div>
+    <img id="preview-3" src="" alt="preview" style="width:100%;max-height:280px;object-fit:contain;display:none;border:1px solid var(--border);margin-bottom:16px;background:var(--panel);">
+    <div class="text-input-wrap">
+      <label>What did you buy? (describe it)</label>
+      <textarea id="listing-item" rows="3" placeholder="e.g. Vintage Pyrex Spring Blossom 1.5qt casserole with lid, no chips or cracks. Paid $4 at Value Village."></textarea>
+    </div>
+    <div class="text-input-wrap">
+      <label>Asking price ($) — leave blank for AI suggestion</label>
+      <input type="number" id="listing-price" placeholder="e.g. 45" min="0" step="1">
+    </div>
+    <button class="scan-btn" onclick="runMode3()" id="btn-3">⚡ GENERATE LISTING</button>
+  </div>
+
+  <!-- Output -->
+  <div class="loader" id="loader">
+    <div class="loader-bars">
+      <div class="loader-bar"></div>
+      <div class="loader-bar"></div>
+      <div class="loader-bar"></div>
+      <div class="loader-bar"></div>
+      <div class="loader-bar"></div>
+    </div>
+    <span id="loader-text">SCANNING...</span>
+  </div>
+
+  <div class="error-msg" id="error-msg"></div>
+
+  <div class="output-panel" id="output-panel">
+    <div class="output-header">
+      <span class="tag">// OUTPUT</span>
+      <span id="output-mode-label">AISLE SCAN</span>
+    </div>
+    <div class="output-body" id="output-body"></div>
+  </div>
+
+</div>
+
+<div class="corner-tag">Downtown YK // No Car, No Problem</div>
+
+<script>
+  let currentMode = 1;
+  let imageData = { 1: null, 2: null, 3: null };
+  let imageType = { 1: 'image/jpeg', 2: 'image/jpeg', 3: 'image/jpeg' };
+  let lastDeepDiveResult = null;
+
+  function setMode(n) {
+    currentMode = n;
+    [1,2,3].forEach(i => {
+      document.getElementById(`mode-${i}`).style.display = i === n ? 'block' : 'none';
+      document.getElementById(`tab-${i}`).classList.toggle('active', i === n);
+    });
+    document.getElementById('output-panel').classList.remove('visible');
+    document.getElementById('error-msg').classList.remove('visible');
+    document.getElementById('loader').classList.remove('visible');
+  }
+
+  function handleImage(input, previewId) {
+    const file = input.files[0];
+    if (!file) return;
+    const modeNum = parseInt(input.id.replace('file-', ''));
+    imageType[modeNum] = file.type || 'image/jpeg';
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      imageData[modeNum] = e.target.result.split(',')[1];
+      const preview = document.getElementById(previewId);
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function showLoader(text) {
+    document.getElementById('loader-text').textContent = text;
+    document.getElementById('loader').classList.add('visible');
+    document.getElementById('output-panel').classList.remove('visible');
+    document.getElementById('error-msg').classList.remove('visible');
+  }
+
+  function hideLoader() {
+    document.getElementById('loader').classList.remove('visible');
+  }
+
+  function showOutput(html, modeLabel) {
+    document.getElementById('output-mode-label').textContent = modeLabel;
+    document.getElementById('output-body').innerHTML = html;
+    document.getElementById('output-panel').classList.add('visible');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = '⚠ ' + msg;
+    el.classList.add('visible');
+  }
+
+  async function callClaude(messages, systemPrompt) {
+    const body = {
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: messages
+    };
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message || `API error ${response.status}`);
+    }
+
+    if (!data.content || !Array.isArray(data.content)) {
+      throw new Error('Unexpected response from API. Try again.');
+    }
+
+    return data.content.map(b => b.text || '').join('');
+  }
+
+  function formatOutput(text) {
+    // Convert markdown-style to HTML
+    return text
+      .replace(/\*\*NEON NIGHTMARE[^\*]*\*\*/g, m => `<div class="neon-nightmare-flag">🌆 ${m.replace(/\*\*/g,'')}</div>`)
+      .replace(/\*\*WORTH IT\*\*/g, '<span class="verdict-badge verdict-yes">✓ WORTH IT</span>')
+      .replace(/\*\*SKIP IT\*\*/g, '<span class="verdict-badge verdict-no">✗ SKIP IT</span>')
+      .replace(/\*\*MAYBE\*\*/g, '<span class="verdict-badge verdict-maybe">? MAYBE</span>')
+      .replace(/###\s?(.+)/g, '<h3>$1</h3>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^[-•]\s/gm, '▸ ')
+      .replace(/\n/g, '<br>');
+  }
+
+  async function runMode1() {
+    if (!imageData[1]) { showError('Upload an aisle photo first.'); return; }
+    showLoader('SCANNING AISLE...');
+
+    const system = `You are the Charlottetown Flip Master — a hyper-efficient resale scout for Downtown Charlottetown, PEI. 
+You are doing an AISLE SCAN (Mode 1). The user has no car so prioritize small/portable items.
+
+HIGH-VELOCITY categories to watch for: Calculators, Brand-name kitchenware (Pyrex, Corning, Le Creuset), Retro Gaming (cartridges, controllers, handhelds), Small Electronics (vintage radios, Walkmans, cameras), Brand-name clothing, Vintage toys, Books (specific valuable editions).
+
+OUTPUT FORMAT:
+- Start with a quick 1-line summary of the aisle type
+- List "POTENTIAL WINNERS" as bullet points: Item name — reason — rough value range
+- If nothing notable: say so honestly
+- If any item has a Cyberpunk, Grungy, or Horror aesthetic, flag it as **NEON NIGHTMARE BRAND ASSET** with upcycle/photography suggestion
+- End with a 1-line "Scout's Note" tip
+
+Keep it punchy. No fluff. Use **bold** for item names.`;
+
+    const messages = [{
+      role: 'user',
+      content: [{
+        type: 'image',
+        source: { type: 'base64', media_type: imageType[1], data: imageData[1] }
+      }, {
+        type: 'text',
+        text: 'Scan this thrift store aisle. Identify anything worth flipping for profit. I\'m in Downtown Charlottetown with no vehicle — prioritize portable items.'
+      }]
+    }];
+
+    try {
+      const result = await callClaude(messages, system);
+      hideLoader();
+      showOutput(formatOutput(result), 'AISLE SCAN');
+    } catch(e) {
+      hideLoader();
+      showError(e.message || JSON.stringify(e));
+    }
+  }
+
+  async function runMode2() {
+    const itemName = document.getElementById('item-name').value.trim();
+    const cost = parseFloat(document.getElementById('sourcing-cost').value) || 0;
+    const size = document.getElementById('item-size').value;
+
+    if (!imageData[2] && !itemName) { showError('Provide a photo or item name.'); return; }
+
+    const sizeRules = {
+      small: { minProfit: 15, days: 14, label: 'Small (backpack-sized)' },
+      medium: { minProfit: 25, days: 30, label: 'Medium (hand-carryable)' },
+      large: { minProfit: 60, days: 21, label: 'Large / Bulky' }
+    };
+    const rule = sizeRules[size];
+
+    showLoader('RUNNING THE MATH...');
+
+    const system = `You are the Charlottetown Flip Master — resale expert for Downtown Charlottetown, PEI. 
+You are doing a DEEP DIVE (Mode 2) — determining if a single item is worth buying.
+
+THE MATH to run:
+Estimated Sale Price - Sourcing Cost - Platform Fees (assume ~13% for eBay/Poshmark, ~0% for FB Marketplace) - $5 Transportation/Hassle Tax = Net Profit
+
+SIZE RULE for this item: ${rule.label}
+- Minimum net profit needed: $${rule.minProfit}
+- Must sell within: ${rule.days} days
+${size === 'large' ? '- FLAG AS HIGH DIFFICULTY due to no vehicle' : ''}
+
+Sourcing cost provided: $${cost > 0 ? cost : 'not provided — estimate or note this'}
+
+OUTPUT FORMAT:
+1. **Item ID** — what you think it is (brand, model, era if applicable)
+2. **Market Value** — typical sold price range on eBay/Poshmark/FB Marketplace
+3. **The Math** — show the calculation clearly
+4. **Platform** — best platform to sell (FB Marketplace for local, Poshmark for clothes, eBay for collectibles/electronics)
+5. **Verdict** — one of: **WORTH IT** / **SKIP IT** / **MAYBE** with 1-sentence reason
+6. **Sell Speed** — estimated days to sell
+7. If Cyberpunk/Grungy/Horror aesthetic: add **NEON NIGHTMARE BRAND ASSET** flag
+
+Be direct. No padding. Use real market knowledge.`;
+
+    const userContent = [];
+    if (imageData[2]) {
+      userContent.push({ type: 'image', source: { type: 'base64', media_type: imageType[2], data: imageData[2] } });
+    }
+    userContent.push({ type: 'text', text: `Evaluate this item for resale.\n${itemName ? `Item: ${itemName}` : ''}\nSourced for: $${cost}\nSize category: ${rule.label}\nI'm in Downtown Charlottetown with no car. Should I buy this?` });
+
+    const messages = [{ role: 'user', content: userContent }];
+
+    try {
+      const result = await callClaude(messages, system);
+      hideLoader();
+      lastDeepDiveResult = result;
+      showOutput(formatOutput(result), 'DEEP DIVE');
+    } catch(e) {
+      hideLoader();
+      showError(e.message || JSON.stringify(e));
+    }
+  }
+
+  async function runMode3() {
+    const itemDesc = document.getElementById('listing-item').value.trim();
+    const price = document.getElementById('listing-price').value;
+
+    if (!itemDesc && !imageData[3]) { showError('Describe the item or upload a photo.'); return; }
+
+    showLoader('GENERATING LISTING...');
+
+    const system = `You are the Charlottetown Flip Master listing agent for Downtown Charlottetown, PEI.
+Generate a professional resale listing. The seller has NO vehicle — all transactions are pickup only from Downtown Charlottetown.
+
+OUTPUT FORMAT (generate all three platform versions):
+
+### FB MARKETPLACE
+**Title:** (max 80 chars, keyword-rich)
+**Price:** $X
+**Description:** (3-5 sentences: what it is, condition, why it's great, pickup terms)
+**Tags:** comma-separated
+
+### POSHMARK (if clothing/fashion applicable)
+**Title:** (max 80 chars)
+**Description:** 
+**Size/Brand:**
+
+### EBAY (if collectible/electronics applicable)
+**Title:** (max 80 chars, SEO optimized)
+**Description:** (more detailed, mention shipping — note: seller prefers local pickup but can ship)
+**Suggested Start Price:** $X
+**Buy It Now:** $X
+
+End with: **Scout's Tip** — which platform to try first and why.
+
+Write like a pro seller. No fluff. Highlight condition and value.`;
+
+    const userContent = [];
+    if (imageData[3]) {
+      userContent.push({ type: 'image', source: { type: 'base64', media_type: imageType[3], data: imageData[3] } });
+    }
+    userContent.push({ type: 'text', text: `Generate listings for: ${itemDesc}${price ? `\nTarget price: $${price}` : ''}\nLocation: Downtown Charlottetown, PEI. Pickup only (no car). Must mention buyer must be able to pick up.` });
+
+    const messages = [{ role: 'user', content: userContent }];
+
+    try {
+      const result = await callClaude(messages, system);
+      hideLoader();
+      showOutput(formatOutput(result), 'LISTING AGENT');
+    } catch(e) {
+      hideLoader();
+      showError(e.message || JSON.stringify(e));
+    }
+  }
+
+  // Drag and drop
+  document.querySelectorAll('.upload-zone').forEach(zone => {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        const input = zone.querySelector('input[type=file]');
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change'));
+      }
+    });
+  });
+</script>
+</body>
+</html>
